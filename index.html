@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>回撤实验室 — 亏多少，要涨多少才回本？</title>
+<meta name="description" content="拖动滑杆，看亏损与回本涨幅之间不对称的数学关系；再跑 100 次模拟，看小亏如何累积成深坑。纯教育演示，不构成投资建议。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f4;
+    --ink:#101828; --ink-2:#475467; --ink-3:#7a8699;
+    --line:#d9dee6; --line-strong:#b8c0cf;
+    --loss:#d92d20; --loss-soft:#fef0ee; --loss-bar:#f4a49c;
+    --gain:#067647; --gain-soft:#ecfdf3;
+    --amber:#b54708; --amber-soft:#fffaeb;
+    --accent:#101828; --accent-ink:#ffffff;
+    --track:#e4e9f0; --shadow:0 1px 2px rgba(16,24,40,.06),0 12px 32px -16px rgba(16,24,40,.18);
+    --chart-grid:#e4e9f0; --chart-line:#101828; --chart-faint:rgba(16,24,40,.14);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a0e13; --surface:#11161e; --surface-2:#171e29;
+      --ink:#edf2f7; --ink-2:#a7b3c4; --ink-3:#728096;
+      --line:#232d3c; --line-strong:#344257;
+      --loss:#ff6b5e; --loss-soft:#2a1512; --loss-bar:#8a3a32;
+      --gain:#32d583; --gain-soft:#0c2418;
+      --amber:#fdb022; --amber-soft:#2a1f08;
+      --accent:#edf2f7; --accent-ink:#0a0e13;
+      --track:#232d3c; --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.7);
+      --chart-grid:#1e2836; --chart-line:#edf2f7; --chart-faint:rgba(237,242,247,.16);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
+
+  /* ---------- hero ---------- */
+  header.hero{padding:52px 0 8px;text-align:left}
+  .lab-tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink-2);
+    border:1px solid var(--line-strong);border-radius:999px;padding:5px 12px;background:var(--surface)}
+  .lab-tag .dot{width:8px;height:8px;border-radius:50%;background:var(--loss)}
+  h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:clamp(40px,9vw,68px);
+    line-height:1.12;margin:20px 0 14px;letter-spacing:.01em}
+  h1 .red{color:var(--loss)}
+  .lede{font-size:clamp(17px,3.6vw,20px);color:var(--ink-2);margin:0;max-width:34em}
+  .lede strong{color:var(--ink)}
+  .hero-facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--ink-2)}
+  .fact b{color:var(--loss);font-size:17px}
+  .fact b.g{color:var(--gain)}
+
+  /* ---------- sections ---------- */
+  section.lab{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:clamp(22px,5vw,40px);margin-top:28px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .sec-no{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px;color:var(--surface);
+    background:var(--ink);border-radius:8px;padding:3px 9px;transform:translateY(-3px)}
+  @media (prefers-color-scheme: dark){ .sec-no{color:var(--bg)} }
+  h2{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:clamp(24px,5.4vw,32px);margin:0;line-height:1.3}
+  .sec-sub{color:var(--ink-2);margin:4px 0 0;max-width:38em}
+
+  /* ---------- module 1 ---------- */
+  .big-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:30px 0 8px;text-align:center}
+  .big-cell .cap{font-size:14px;font-weight:700;color:var(--ink-2);margin-bottom:2px}
+  .big-val{font-size:clamp(38px,10.5vw,72px);font-weight:700;line-height:1.05}
+  .big-val.loss{color:var(--loss)}
+  .big-val.gain{color:var(--gain)}
+  .big-arrow{font-size:clamp(22px,5vw,34px);color:var(--ink-3);font-weight:700}
+  .big-note{text-align:center;color:var(--ink-2);font-size:15px;margin:2px 0 0}
+  .big-note b{color:var(--ink)}
+
+  .money-bar{margin:28px 0 6px}
+  .bar-track{display:flex;height:44px;border-radius:12px;overflow:hidden;border:1px solid var(--line-strong);background:var(--loss-soft)}
+  .bar-remain{background:var(--ink);color:var(--surface);display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;min-width:0;overflow:hidden;white-space:nowrap;transition:width .18s ease}
+  @media (prefers-color-scheme: dark){ .bar-remain{color:var(--bg)} }
+  .bar-lost{flex:1;display:flex;align-items:center;justify-content:center;color:var(--loss);font-weight:700;font-size:15px;
+    background:repeating-linear-gradient(45deg,var(--loss-soft) 0 10px,transparent 10px 20px);overflow:hidden;white-space:nowrap}
+  .bar-labels{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-3);margin-top:7px}
+
+  .slider-block{margin-top:26px}
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .slider-head label{font-weight:700;font-size:16px}
+  .slider-head output{font-size:20px;font-weight:700;color:var(--loss)}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:2px 0 0}
+  input[type="range"]::-webkit-slider-runnable-track{height:10px;border-radius:999px;
+    background:linear-gradient(to right,var(--loss) 0 var(--fill,55%),var(--track) var(--fill,55%) 100%)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;
+    background:var(--surface);border:3px solid var(--loss);margin-top:-12px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  input[type="range"]::-moz-range-track{height:10px;border-radius:999px;background:var(--track)}
+  input[type="range"]::-moz-range-progress{height:10px;border-radius:999px;background:var(--loss)}
+  input[type="range"]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--surface);border:3px solid var(--loss);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  input[type="range"]:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:12px}
+  .ticks{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-3);padding:0 2px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+  .chip{appearance:none;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:8px 16px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;min-height:40px}
+  .chip:hover{border-color:var(--loss);color:var(--loss)}
+  .chip[aria-pressed="true"]{background:var(--loss);border-color:var(--loss);color:#fff}
+
+  .insight{margin-top:24px;border-radius:14px;padding:16px 18px;background:var(--amber-soft);
+    border:1px solid var(--line);font-size:15.5px}
+  .insight b{color:var(--amber)}
+  .formula{margin-top:16px;text-align:center;color:var(--ink-2);font-size:15px}
+  .formula .num{color:var(--ink);font-weight:600}
+
+  .curve-box{margin-top:28px;border-top:1px dashed var(--line-strong);padding-top:22px}
+  .curve-box h3{margin:0 0 4px;font-size:17px}
+  .curve-box p{margin:0 0 12px;color:var(--ink-2);font-size:14.5px}
+  .curve-svg{width:100%;height:auto;display:block}
+  .milestones{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  .mile{border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;background:var(--surface-2)}
+  .mile .m-loss{color:var(--loss);font-weight:700;font-size:18px}
+  .mile .m-arrow{color:var(--ink-3);font-size:13px;line-height:1.4}
+  .mile .m-gain{color:var(--gain);font-weight:700;font-size:18px}
+  @media (max-width:560px){ .milestones{grid-template-columns:repeat(2,1fr)} }
+
+  /* ---------- module 2 ---------- */
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:22px 32px;margin-top:24px}
+  @media (max-width:620px){ .controls{grid-template-columns:1fr} }
+  .ctl .slider-head output{color:var(--ink)}
+  .ctl p{margin:0;color:var(--ink-3);font-size:13.5px}
+  input[type="range"].neutral::-webkit-slider-runnable-track{
+    background:linear-gradient(to right,var(--ink) 0 var(--fill,50%),var(--track) var(--fill,50%) 100%)}
+  input[type="range"].neutral::-webkit-slider-thumb{border-color:var(--ink)}
+  input[type="range"].neutral::-moz-range-progress{background:var(--ink)}
+  input[type="range"].neutral::-moz-range-thumb{border-color:var(--ink)}
+
+  .preset-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px;align-items:center}
+  .preset-row .plabel{font-size:14px;color:var(--ink-2);font-weight:700}
+  .chip.preset[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  @media (prefers-color-scheme: dark){ .chip.preset[aria-pressed="true"]{color:var(--bg)} }
+
+  .run-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  .btn{appearance:none;border:none;border-radius:14px;padding:14px 26px;font:inherit;font-size:16.5px;
+    font-weight:900;cursor:pointer;min-height:52px}
+  .btn-primary{background:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{opacity:.88}
+  .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong);font-weight:700}
+  .btn-ghost:hover{border-color:var(--ink)}
+
+  .chart-wrap{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);padding:14px 10px 6px}
+  canvas#simChart{width:100%;height:300px;display:block}
+  @media (max-width:560px){ canvas#simChart{height:240px} }
+  .chart-cap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-size:13px;color:var(--ink-3);padding:6px 8px 8px}
+  .chart-cap .sw{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--ink);vertical-align:middle;margin-right:6px}
+  .chart-cap .sw.faint{background:var(--ink-3);opacity:.55}
+  .chart-cap .sw.base{background:transparent;border-top:2px dashed var(--ink-3);height:0}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+  @media (max-width:620px){ .stats{grid-template-columns:repeat(2,1fr)} }
+  .stat{border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center}
+  .stat .s-cap{font-size:13px;color:var(--ink-2);font-weight:700}
+  .stat .s-val{font-size:26px;font-weight:700;line-height:1.25}
+  .stat .s-sub{font-size:12.5px;color:var(--ink-3)}
+  .s-val.down{color:var(--loss)} .s-val.up{color:var(--gain)}
+
+  .verdict{margin-top:20px;border-radius:14px;padding:16px 18px;background:var(--loss-soft);
+    border:1px solid var(--line);font-size:15.5px}
+  .verdict b{color:var(--loss)}
+  .theory{margin-top:14px;color:var(--ink-2);font-size:15px}
+  .theory b{color:var(--ink)}
+
+  /* ---------- closing ---------- */
+  .closing{margin-top:28px;text-align:center;padding:44px 24px 8px}
+  .closing .big-line{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;
+    font-size:clamp(23px,5.6vw,34px);line-height:1.5;margin:0 auto;max-width:22em}
+  .closing .big-line .red{color:var(--loss)}
+  .closing p.sub{color:var(--ink-2);max-width:36em;margin:16px auto 0}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;
+    color:var(--ink-3);font-size:13.5px;text-align:center}
+  footer p{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="lab-tag"><span class="dot"></span>知识交互 · 数学演示</span>
+    <h1>回撤<span class="red">实验室</span></h1>
+    <p class="lede">亏 <strong>50%</strong>，涨 <strong>50%</strong> 能回本吗？<br>不能——而且差得很远。拖一下滑杆，亲手感受亏损与回本之间那条不对称的曲线。</p>
+    <div class="hero-facts" aria-label="三个关键数字">
+      <span class="fact">亏 <b class="num">−50%</b> → 需涨 <b class="g num">+100%</b></span>
+      <span class="fact">亏 <b class="num">−80%</b> → 需涨 <b class="g num">+400%</b></span>
+      <span class="fact">亏 <b class="num">−90%</b> → 需涨 <b class="g num">+900%</b></span>
+    </div>
+  </header>
+
+  <!-- ============ 实验一 ============ -->
+  <section class="lab" aria-labelledby="h-exp1">
+    <div class="sec-head"><span class="sec-no">实验 01</span><h2 id="h-exp1">回本，需要涨多少？</h2></div>
+    <p class="sec-sub">假设你有 100 元。拖动滑杆设定亏损幅度，右边实时算出：剩下的钱要涨百分之几，才能回到 100 元。</p>
+
+    <div class="big-row">
+      <div class="big-cell">
+        <div class="cap">亏损</div>
+        <div class="big-val loss num" id="lossBig">−50%</div>
+      </div>
+      <div class="big-arrow" aria-hidden="true">→</div>
+      <div class="big-cell">
+        <div class="cap">回本需涨</div>
+        <div class="big-val gain num" id="gainBig">+100%</div>
+      </div>
+    </div>
+    <p class="big-note" id="moneyNote">100 元剩 <b class="num">50 元</b>，要把这 50 元再赚出 <b class="num">50 元</b>——相当于把现在的自己再赚一遍。</p>
+
+    <div class="money-bar" aria-hidden="true">
+      <div class="bar-track">
+        <div class="bar-remain num" id="barRemain" style="width:50%">剩 50 元</div>
+        <div class="bar-lost num" id="barLost">亏掉 50 元</div>
+      </div>
+      <div class="bar-labels"><span>本金 100 元</span><span>亏损的部分，要靠剩下的钱赚回来</span></div>
+    </div>
+
+    <div class="slider-block">
+      <div class="slider-head">
+        <label for="lossRange">亏损幅度</label>
+        <output class="num" id="lossOut" for="lossRange">−50%</output>
+      </div>
+      <input type="range" id="lossRange" min="0" max="90" step="1" value="50"
+             aria-label="亏损幅度，百分之零到百分之九十" />
+      <div class="ticks num" aria-hidden="true"><span>0%</span><span>−30%</span><span>−50%</span><span>−70%</span><span>−90%</span></div>
+    </div>
+
+    <div class="chips" id="lossChips" role="group" aria-label="常用亏损幅度"></div>
+
+    <div class="insight" id="insight" role="status"></div>
+    <p class="formula">回本涨幅 <span class="num">= 亏损 ÷（1 − 亏损）</span>，比如亏 50%：<span class="num">50% ÷ 50% = 100%</span>。分母越小，结果涨得越凶。</p>
+
+    <div class="curve-box">
+      <h3>这条曲线，为什么越往后越陡？</h3>
+      <p>横轴是亏损幅度，纵轴是回本所需涨幅。前半段还算平缓，过了一半就开始陡峭上冲——亏损越深，回本的难度不是线性增加，而是爆炸式增加。</p>
+      <svg class="curve-svg" id="curveSvg" viewBox="0 0 720 340" role="img"
+           aria-label="曲线图：亏损从百分之零到九十，回本所需涨幅从零陡增到百分之九百"></svg>
+      <div class="milestones num" aria-label="四个里程碑">
+        <div class="mile"><div class="m-loss">−10%</div><div class="m-arrow">回本需涨</div><div class="m-gain">+11%</div></div>
+        <div class="mile"><div class="m-loss">−30%</div><div class="m-arrow">回本需涨</div><div class="m-gain">+43%</div></div>
+        <div class="mile"><div class="m-loss">−50%</div><div class="m-arrow">回本需涨</div><div class="m-gain">+100%</div></div>
+        <div class="mile"><div class="m-loss">−75%</div><div class="m-arrow">回本需涨</div><div class="m-gain">+300%</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 实验二 ============ -->
+  <section class="lab" aria-labelledby="h-exp2">
+    <div class="sec-head"><span class="sec-no">实验 02</span><h2 id="h-exp2">小亏累积，会变成什么样？</h2></div>
+    <p class="sec-sub">设定胜率和单次涨跌幅度（涨跌对称：赢一次涨这么多，输一次跌这么多），让 100 元连跑 100 次，看净值曲线走向哪里。</p>
+
+    <div class="controls">
+      <div class="ctl">
+        <div class="slider-head">
+          <label for="winRange">胜率</label>
+          <output class="num" id="winOut">50%</output>
+        </div>
+        <input type="range" class="neutral" id="winRange" min="30" max="80" step="1" value="50"
+               aria-label="胜率，百分之三十到百分之八十" />
+        <p>每次出手，赢的概率。50% 就是抛硬币。</p>
+      </div>
+      <div class="ctl">
+        <div class="slider-head">
+          <label for="ampRange">单次涨跌幅度</label>
+          <output class="num" id="ampOut">±10%</output>
+        </div>
+        <input type="range" class="neutral" id="ampRange" min="2" max="30" step="1" value="10"
+               aria-label="单次涨跌幅度，百分之二到百分之三十" />
+        <p>赢一次 +10%，输一次 −10%，幅度对称。</p>
+      </div>
+    </div>
+
+    <div class="preset-row" id="presetRow" role="group" aria-label="预设场景">
+      <span class="plabel">试试这些场景：</span>
+    </div>
+
+    <div class="run-row">
+      <button type="button" class="btn btn-primary" id="runOnce">跑 100 次</button>
+      <button type="button" class="btn btn-ghost" id="runMany">叠加 20 条路径</button>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="simChart" role="img" aria-label="净值曲线图：横轴为第几次出手，纵轴为净值，起点 100 元"></canvas>
+      <div class="chart-cap">
+        <span><span class="sw"></span>本次净值曲线</span>
+        <span id="faintLegend" hidden><span class="sw faint"></span>另外 20 条可能路径</span>
+        <span><span class="sw base"></span>本金 100 元</span>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="s-cap">期末净值</div><div class="s-val num" id="stFinal">—</div><div class="s-sub" id="stFinalSub">点「跑 100 次」开始</div></div>
+      <div class="stat"><div class="s-cap">最大回撤</div><div class="s-val num down" id="stDD">—</div><div class="s-sub">从最高点跌到最低点</div></div>
+      <div class="stat"><div class="s-cap">胜 / 负次数</div><div class="s-val num" id="stWL">—</div><div class="s-sub">共 100 次出手</div></div>
+      <div class="stat"><div class="s-cap">从期末回本需涨</div><div class="s-val num" id="stBack">—</div><div class="s-sub">回到 100 元所需涨幅</div></div>
+    </div>
+
+    <div class="verdict" id="verdict" role="status">先跑一次看看。提示：把胜率放在 50%、幅度 ±10%，多跑几次，你会发现曲线大多往下走——哪怕胜负各半。</div>
+    <p class="theory" id="theory"></p>
+  </section>
+
+  <!-- ============ 结尾 ============ -->
+  <div class="closing">
+    <p class="big-line">亏损和盈利，从来不是<br>一枚硬币的两面。<br><span class="red">坑越深，爬出来越难。</span></p>
+    <p class="sub">这不是悲观，是算术：先涨 10% 再跌 10%，剩 99 元；先跌 10% 再涨 10%，还是 99 元。理解这条不对称性，是理解一切风险管理的起点。</p>
+  </div>
+
+  <footer>
+    <p>回撤实验室 · 知识交互演示</p>
+    <p>本页所有数字均为数学模型演示（随机模拟结果每次不同），不构成任何投资建议。市场有风险，决策请独立判断。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function $(id){ return document.getElementById(id); }
+  function fmtPct(x, digits){
+    var d = (digits === undefined) ? (Math.abs(x) >= 100 ? 0 : 1) : digits;
+    var s = x.toFixed(d);
+    if (s.indexOf(".") > -1) s = s.replace(/\.?0+$/, "");
+    return s;
+  }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty("--fill", ((v - min) / (max - min) * 100) + "%");
+  }
+
+  /* ================= 实验一 ================= */
+  var lossRange = $("lossRange"), lossBig = $("lossBig"), gainBig = $("gainBig"),
+      lossOut = $("lossOut"), moneyNote = $("moneyNote"), insight = $("insight"),
+      barRemain = $("barRemain"), barLost = $("barLost");
+
+  function requiredGain(lossPct){ return lossPct >= 100 ? Infinity : lossPct / (100 - lossPct) * 100; }
+
+  function insightFor(loss, gain){
+    if (loss === 0) return "<b>还没亏。</b>把滑杆往右拖，看看回本难度是怎么涨起来的。";
+    if (loss <= 10) return "<b>小回撤。</b>亏 " + loss + "% 只需涨 " + fmtPct(gain) + "% 就能回来，差距还不明显——这是最容易补救的区间。";
+    if (loss <= 25) return "<b>开始不对称了。</b>亏 " + loss + "% 要涨 " + fmtPct(gain) + "% 才回本，多出来的部分，就是分母变小付出的代价。";
+    if (loss <= 40) return "<b>坑在变深。</b>亏 " + loss + "% 需要 " + fmtPct(gain) + "% 的涨幅。注意：涨幅已经明显跑在亏损前面了。";
+    if (loss <= 55) return "<b>亏一半，涨一倍。</b>这是整条曲线上最出名的一点：本金腰斩之后，要把剩下的钱翻倍才能回到原点。";
+    if (loss <= 70) return "<b>深坑区。</b>亏 " + loss + "% 要涨 " + fmtPct(gain) + "%——相当于要赚出 " + fmtPct(gain/100, 2) + " 个现在的自己。";
+    if (loss <= 85) return "<b>陡峭区。</b>每多亏一点，回本涨幅就跳一大截。亏 " + loss + "% 需要 +" + fmtPct(gain) + "%，这已经是数倍的行情了。";
+    return "<b>接近归零。</b>亏 " + loss + "% 只剩 " + (100-loss) + " 元，要涨 " + fmtPct(gain) + "%（" + fmtPct(gain/100,1) + " 倍）才回本。数学上可能，现实中极难。";
+  }
+
+  function updateLoss(loss){
+    loss = Math.max(0, Math.min(90, Math.round(loss)));
+    lossRange.value = loss; setFill(lossRange);
+    var gain = requiredGain(loss), remain = 100 - loss;
+    lossBig.textContent = loss === 0 ? "0%" : "−" + loss + "%";
+    gainBig.textContent = "+" + fmtPct(gain) + "%";
+    lossOut.textContent = loss === 0 ? "0%" : "−" + loss + "%";
+    if (loss === 0){
+      moneyNote.innerHTML = "100 元完整无缺，不需要回本。往右拖，看看会发生什么。";
+    } else {
+      var times = gain / 100;
+      var timesTxt = times < 1 ? "相当于把现在的自己再赚 " + fmtPct(times*100,0) + "%"
+                               : "相当于把现在的自己再赚 " + fmtPct(times, times >= 10 ? 0 : 2) + " 遍";
+      moneyNote.innerHTML = "100 元剩 <b class=\"num\">" + remain + " 元</b>，要靠这 " + remain +
+        " 元赚回 <b class=\"num\">" + loss + " 元</b>——" + timesTxt + "。";
+    }
+    barRemain.style.width = remain + "%";
+    barRemain.textContent = remain >= 18 ? "剩 " + remain + " 元" : (remain >= 8 ? remain + " 元" : "");
+    barLost.textContent = loss >= 18 ? "亏掉 " + loss + " 元" : (loss >= 8 ? "−" + loss : "");
+    insight.innerHTML = insightFor(loss, gain);
+    drawCurveMarker(loss, gain);
+    var chips = $("lossChips").children;
+    for (var i = 0; i < chips.length; i++){
+      chips[i].setAttribute("aria-pressed", (+chips[i].dataset.loss === loss) ? "true" : "false");
+    }
+  }
+
+  [10, 20, 30, 50, 70, 80, 90].forEach(function(v){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip num"; b.dataset.loss = v;
+    b.textContent = "−" + v + "%"; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function(){ updateLoss(v); });
+    $("lossChips").appendChild(b);
+  });
+  lossRange.addEventListener("input", function(){ updateLoss(+lossRange.value); });
+
+  /* ---- 曲线图 ---- */
+  var svg = $("curveSvg"), NS = "http://www.w3.org/2000/svg";
+  var W = 720, H = 340, PL = 58, PR = 18, PT = 18, PB = 42;
+  function cx(loss){ return PL + (loss / 90) * (W - PL - PR); }
+  function cy(gain){ return PT + (1 - Math.min(gain, 900) / 900) * (H - PT - PB); }
+  function el(name, attrs, text){
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text) n.textContent = text;
+    return n;
+  }
+  var cssVar = function(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+  var marker, markerLine, markerLabel;
+  function buildCurve(){
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var grid = cssVar("--chart-grid"), ink3 = cssVar("--ink-3"),
+        lossC = cssVar("--loss"), gainC = cssVar("--gain"), ink = cssVar("--ink");
+    [0, 100, 300, 500, 900].forEach(function(g){
+      svg.appendChild(el("line", {x1:PL, x2:W-PR, y1:cy(g), y2:cy(g), stroke:grid, "stroke-width":1}));
+      svg.appendChild(el("text", {x:PL-8, y:cy(g)+4, "text-anchor":"end", "font-size":13, fill:ink3,
+        "font-family":"IBM Plex Mono, monospace"}, "+" + g + "%"));
+    });
+    [0, 30, 50, 70, 90].forEach(function(l){
+      svg.appendChild(el("text", {x:cx(l), y:H-PB+24, "text-anchor":"middle", "font-size":13, fill:ink3,
+        "font-family":"IBM Plex Mono, monospace"}, l === 0 ? "0%" : "−" + l + "%"));
+    });
+    svg.appendChild(el("text", {x:W-PR, y:H-4, "text-anchor":"end", "font-size":12.5, fill:ink3}, "亏损幅度 →"));
+    /* 对角参考线：涨幅 = 亏损（直觉以为的位置） */
+    svg.appendChild(el("line", {x1:cx(0), y1:cy(0), x2:cx(90), y2:cy(90), stroke:ink3,
+      "stroke-width":1.5, "stroke-dasharray":"5 5", opacity:.65}));
+    svg.appendChild(el("text", {x:cx(66), y:cy(90)-8, "font-size":13, fill:ink3}, "直觉以为：亏多少涨多少"));
+    /* 主曲线 */
+    var d = "";
+    for (var l = 0; l <= 90; l += 1){
+      d += (l === 0 ? "M" : "L") + cx(l).toFixed(1) + " " + cy(requiredGain(l)).toFixed(1) + " ";
+    }
+    svg.appendChild(el("path", {d:d, fill:"none", stroke:lossC, "stroke-width":3.5,
+      "stroke-linejoin":"round", "stroke-linecap":"round"}));
+    /* 里程碑点 */
+    [[50,100],[80,400]].forEach(function(p){
+      svg.appendChild(el("circle", {cx:cx(p[0]), cy:cy(p[1]), r:5, fill:gainC}));
+      var rightSide = p[0] > 62;
+      svg.appendChild(el("text", {x:cx(p[0]) + (rightSide ? -12 : 10), y:cy(p[1])-10,
+        "text-anchor": rightSide ? "end" : "start",
+        "font-size":13.5, "font-weight":700, fill:ink,
+        "font-family":"IBM Plex Mono, monospace"}, "−" + p[0] + "% → +" + p[1] + "%"));
+    });
+    markerLine = el("line", {stroke:ink3, "stroke-width":1.5, "stroke-dasharray":"3 4"});
+    marker = el("circle", {r:8, fill:"none", stroke:ink, "stroke-width":3});
+    markerLabel = el("text", {"font-size":14, "font-weight":700, fill:ink,
+      "font-family":"IBM Plex Mono, monospace"});
+    svg.appendChild(markerLine); svg.appendChild(marker); svg.appendChild(markerLabel);
+  }
+  function drawCurveMarker(loss, gain){
+    if (!marker) return;
+    var x = cx(loss), y = cy(gain);
+    marker.setAttribute("cx", x); marker.setAttribute("cy", y);
+    markerLine.setAttribute("x1", x); markerLine.setAttribute("x2", x);
+    markerLine.setAttribute("y1", y); markerLine.setAttribute("y2", H - PB);
+    var anchor = loss > 62 ? "end" : "start";
+    markerLabel.setAttribute("text-anchor", anchor);
+    markerLabel.setAttribute("x", loss > 62 ? x - 14 : x + 14);
+    markerLabel.setAttribute("y", Math.max(PT + 14, y - 12));
+    markerLabel.textContent = loss === 0 ? "" : "−" + loss + "% → +" + fmtPct(gain) + "%";
+  }
+
+  /* ================= 实验二 ================= */
+  var winRange = $("winRange"), ampRange = $("ampRange"),
+      winOut = $("winOut"), ampOut = $("ampOut"), verdict = $("verdict"), theory = $("theory");
+  var canvas = $("simChart"), ctx = canvas.getContext("2d");
+  var lastPath = null, faintPaths = [], animId = null;
+
+  function params(){ return { win: +winRange.value, amp: +ampRange.value }; }
+  function syncParamLabels(){
+    var p = params();
+    winOut.textContent = p.win + "%";
+    ampOut.textContent = "±" + p.amp + "%";
+    setFill(winRange); setFill(ampRange);
+    updateTheory();
+    var btns = $("presetRow").querySelectorAll(".chip");
+    btns.forEach(function(b){
+      b.setAttribute("aria-pressed",
+        (+b.dataset.win === p.win && +b.dataset.amp === p.amp) ? "true" : "false");
+    });
+  }
+  function updateTheory(){
+    var p = params(), a = p.amp / 100;
+    var even = 100 * Math.pow(1 - a * a, 50); /* 50 胜 50 负的确定终点 */
+    theory.innerHTML = "一个确定性的事实：只要胜负各半（50 胜 50 负），无论顺序如何，±" + p.amp +
+      "% 的终点必然是 <b class=\"num\">" + even.toFixed(1) + " 元</b>——因为每对「涨 " + p.amp +
+      "%、跌 " + p.amp + "%」都会把钱乘以 <span class=\"num\">" + (1 - a*a).toFixed(4) +
+      "</span>，小于 1。这就是波动本身的拖累。";
+  }
+
+  var presets = [
+    { label:"抛硬币 50% · ±10%", win:50, amp:10 },
+    { label:"高胜率 60% · ±10%", win:60, amp:10 },
+    { label:"低胜率 40% · ±10%", win:40, amp:10 },
+    { label:"大波动 50% · ±20%", win:50, amp:20 }
+  ];
+  presets.forEach(function(pr){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip preset"; b.textContent = pr.label;
+    b.dataset.win = pr.win; b.dataset.amp = pr.amp;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function(){
+      winRange.value = pr.win; ampRange.value = pr.amp;
+      syncParamLabels(); runSimulation(false);
+    });
+    $("presetRow").appendChild(b);
+  });
+  winRange.addEventListener("input", syncParamLabels);
+  ampRange.addEventListener("input", syncParamLabels);
+
+  function simulate(win, amp){
+    var path = [100], v = 100, wins = 0, a = amp / 100;
+    for (var i = 0; i < 100; i++){
+      if (Math.random() * 100 < win){ v *= (1 + a); wins++; }
+      else { v *= (1 - a); }
+      path.push(v);
+    }
+    var peak = path[0], maxDD = 0;
+    path.forEach(function(x){
+      if (x > peak) peak = x;
+      var dd = (peak - x) / peak;
+      if (dd > maxDD) maxDD = dd;
+    });
+    return { path:path, final:v, wins:wins, maxDD:maxDD * 100 };
+  }
+
+  function drawChart(progress){
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr){
+      canvas.width = w * dpr; canvas.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var ink = cssVar("--ink"), ink3 = cssVar("--ink-3"), grid = cssVar("--chart-grid"),
+        lossC = cssVar("--loss"), gainC = cssVar("--gain"), faint = cssVar("--chart-faint");
+    var maxV = 112, minV = 88;
+    if (lastPath){
+      maxV = Math.max(maxV, Math.max.apply(null, lastPath.path) * 1.12);
+      minV = Math.min(minV, Math.min.apply(null, lastPath.path) * 0.9);
+    }
+    if (faintPaths.length){
+      /* 纵轴按多数路径的范围定标，极端幸运路径冲出图外也不压扁主曲线 */
+      var maxes = faintPaths.map(function(p){ return Math.max.apply(null, p); })
+                            .sort(function(a, b){ return a - b; });
+      var mins = faintPaths.map(function(p){ return Math.min.apply(null, p); })
+                           .sort(function(a, b){ return a - b; });
+      maxV = Math.max(maxV, maxes[Math.floor(maxes.length * 0.7)] * 1.1);
+      minV = Math.min(minV, mins[Math.floor(mins.length * 0.3)] * 0.9);
+    }
+    if (minV < 0) minV = 0;
+    var L = 52, R = 14, T = 14, B = 30;
+    function X(i){ return L + (i / 100) * (w - L - R); }
+    function Y(v){ return T + (1 - (v - minV) / (maxV - minV)) * (h - T - B); }
+
+    ctx.font = "12px 'IBM Plex Mono', monospace";
+    ctx.fillStyle = ink3; ctx.strokeStyle = grid; ctx.lineWidth = 1;
+    var steps = 4;
+    for (var s = 0; s <= steps; s++){
+      var gv = minV + (maxV - minV) * s / steps, gy = Y(gv);
+      ctx.beginPath(); ctx.moveTo(L, gy); ctx.lineTo(w - R, gy); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(Math.round(gv) + "", L - 8, gy + 4);
+    }
+    [0, 25, 50, 75, 100].forEach(function(i){
+      ctx.textAlign = i === 0 ? "left" : (i === 100 ? "right" : "center");
+      ctx.fillText(i + " 次", X(i), h - 10);
+    });
+
+    /* 本金线 */
+    ctx.strokeStyle = ink3; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(L, Y(100)); ctx.lineTo(w - R, Y(100)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = ink3; ctx.textAlign = "left";
+    ctx.fillText("100 元", L + 4, Y(100) - 6);
+
+    /*  faint 路径（裁剪到绘图区，极端路径冲出图外） */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, T, w - L - R, h - T - B); ctx.clip();
+    ctx.strokeStyle = faint; ctx.lineWidth = 1.2;
+    faintPaths.forEach(function(p){
+      ctx.beginPath();
+      p.forEach(function(v, i){ i === 0 ? ctx.moveTo(X(i), Y(v)) : ctx.lineTo(X(i), Y(v)); });
+      ctx.stroke();
+    });
+
+    if (!lastPath){
+      ctx.restore();
+      ctx.fillStyle = ink3; ctx.textAlign = "center";
+      ctx.font = "15px 'Noto Sans SC', sans-serif";
+      ctx.fillText("点「跑 100 次」，看一条净值曲线", w / 2, h / 2);
+      return;
+    }
+    var path = lastPath.path;
+    var upto = Math.max(1, Math.floor(progress * 100));
+    var endColor = path[100] >= 100 ? gainC : lossC;
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (var i = 0; i <= upto; i++){
+      i === 0 ? ctx.moveTo(X(i), Y(path[i])) : ctx.lineTo(X(i), Y(path[i]));
+    }
+    ctx.stroke();
+    /* 起点与当前点 */
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.arc(X(0), Y(path[0]), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = endColor;
+    ctx.beginPath(); ctx.arc(X(upto), Y(path[upto]), 5.5, 0, Math.PI * 2); ctx.fill();
+    if (progress >= 1){
+      ctx.font = "700 14px 'IBM Plex Mono', monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(path[100].toFixed(1) + " 元", X(100) - 2, Y(path[100]) - 12);
+    }
+    ctx.restore();
+  }
+
+  function verdictFor(sim, p){
+    var f = sim.final;
+    if (f >= 130) return "<b>这次跑得不错。</b>期末 " + f.toFixed(1) + " 元。但注意最大回撤曾达 −" +
+      fmtPct(sim.maxDD) + "%——中途的坑有多深，只有坐在里面的人知道。再跑几次，看看结果散布有多宽。";
+    if (f >= 100) return "<b>勉强守住本金。</b>期末 " + f.toFixed(1) + " 元，胜 " + sim.wins +
+      " 次。多跑几次你会发现：在胜率 " + p.win + "%、幅度 ±" + p.amp + "% 下，结局的分布中心其实在本金下方。";
+    if (f >= 70) return "<b>慢慢失血。</b>期末只剩 " + f.toFixed(1) + " 元，胜 " + sim.wins +
+      " 次、负 " + (100 - sim.wins) + " 次。没有一次致命打击，全是小亏在累积——这正是回撤最常见的样子。";
+    if (f >= 40) return "<b>深坑。</b>期末 " + f.toFixed(1) + " 元，从这里回本要涨 " +
+      fmtPct(requiredGain(100 - f)) + "%。回想实验一：坑越深，爬出来需要的涨幅越夸张。";
+    return "<b>接近归零。</b>期末只剩 " + f.toFixed(1) + " 元，回本需要 +" +
+      fmtPct(requiredGain(100 - f)) + "%。小亏不止损、任由它累积，最终就是这条曲线。";
+  }
+
+  function runSimulation(withFaint){
+    var p = params();
+    var sim = simulate(p.win, p.amp);
+    lastPath = sim;
+    faintPaths = [];
+    if (withFaint){
+      for (var i = 0; i < 20; i++) faintPaths.push(simulate(p.win, p.amp).path);
+    }
+    $("faintLegend").hidden = !withFaint;
+
+    var f = sim.final;
+    var stFinal = $("stFinal");
+    stFinal.textContent = f.toFixed(1) + " 元";
+    stFinal.className = "s-val num " + (f >= 100 ? "up" : "down");
+    $("stFinalSub").textContent = (f >= 100 ? "盈利 +" : "亏损 −") + fmtPct(Math.abs(f - 100)) + "%";
+    $("stDD").textContent = "−" + fmtPct(sim.maxDD) + "%";
+    $("stWL").textContent = sim.wins + " / " + (100 - sim.wins);
+    var stBack = $("stBack");
+    if (f >= 100){ stBack.textContent = "已回本"; stBack.className = "s-val num up"; }
+    else {
+      stBack.textContent = "+" + fmtPct(requiredGain(100 - f)) + "%";
+      stBack.className = "s-val num down";
+    }
+    verdict.innerHTML = verdictFor(sim, p) +
+      (withFaint ? " 灰色细线是另外 20 条同样参数下可能走出的路径——参数相同，命运可以差很远。" : "");
+
+    if (animId) cancelAnimationFrame(animId);
+    if (reduced){ drawChart(1); return; }
+    var start = null, DUR = 750;
+    function frame(ts){
+      if (!start) start = ts;
+      var t = Math.min(1, (ts - start) / DUR);
+      drawChart(t * (2 - t)); /* easeOut */
+      if (t < 1) animId = requestAnimationFrame(frame);
+    }
+    animId = requestAnimationFrame(frame);
+  }
+
+  $("runOnce").addEventListener("click", function(){ runSimulation(false); });
+  $("runMany").addEventListener("click", function(){ runSimulation(true); });
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){ drawChart(1); }, 120);
+  });
+  var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  if (scheme.addEventListener) scheme.addEventListener("change", function(){
+    buildCurve(); updateLoss(+lossRange.value); drawChart(1);
+  });
+
+  /* 初始化 */
+  buildCurve();
+  updateLoss(50);
+  syncParamLabels();
+  drawChart(1);
+})();
+</script>
+</body>
+</html>
