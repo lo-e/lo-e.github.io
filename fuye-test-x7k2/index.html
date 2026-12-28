@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>2027副业天赋测试</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --paper:#fff6e8;
+    --paper2:#ffedd2;
+    --ink:#2b2118;
+    --muted:#8a7663;
+    --red:#ff2442;
+    --red-dark:#d91530;
+    --orange:#ff7a1a;
+    --yellow:#ffc531;
+    --green:#1db954;
+    --blue:#2f7bff;
+    --card:#fffdf8;
+    --line:#f0ddc2;
+    --shadow:0 10px 28px rgba(122,72,20,.14);
+    --accent:var(--red);
+    --accent-soft:#ffe3e8;
+  }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(255,197,49,.35), transparent 34%),
+      radial-gradient(circle at 92% 18%, rgba(255,36,66,.16), transparent 36%),
+      radial-gradient(circle at 85% 92%, rgba(47,123,255,.13), transparent 36%),
+      var(--paper);
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
+    background-image:radial-gradient(rgba(180,130,70,.20) 1.2px, transparent 1.3px);
+    background-size:22px 22px;
+  }
+  .wrap{ position:relative; max-width:480px; margin:0 auto; padding:22px 18px 40px; }
+  @media (min-width:760px){
+    .wrap{ padding-top:44px; }
+  }
+  .screen{ display:none; }
+  .screen.active{ display:block; animation:pop .35s ease both; }
+  @keyframes pop{ from{opacity:0; transform:translateY(10px) scale(.995);} to{opacity:1; transform:none;} }
+  @media (prefers-reduced-motion: reduce){
+    .screen.active{ animation:none; }
+    *{ transition:none !important; }
+  }
+
+  /* ---------- home ---------- */
+  .top-row{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; }
+  .pill{
+    display:inline-flex; align-items:center; gap:6px;
+    background:#fff; border:2px solid var(--ink); border-radius:999px;
+    padding:6px 12px; font-size:13px; font-weight:900;
+    box-shadow:3px 3px 0 var(--ink);
+  }
+  .pill.red{ background:var(--red); color:#fff; transform:rotate(-2deg); }
+  .pill.yellow{ background:var(--yellow); transform:rotate(2deg); }
+  .hero{ text-align:center; padding:10px 2px 4px; position:relative; }
+  .hero .year{
+    font-family:inherit; font-weight:900;
+    font-size:clamp(64px,19vw,92px); line-height:.95; letter-spacing:2px;
+    color:var(--red);
+    text-shadow:4px 4px 0 var(--yellow), 8px 8px 0 rgba(43,33,24,.12);
+  }
+  .hero h1{
+    margin:6px 0 0;
+    font-family:inherit; font-weight:900;
+    font-size:clamp(44px,13.5vw,64px); line-height:1.08; letter-spacing:3px;
+  }
+  .hero h1 .hl{
+    background:linear-gradient(transparent 58%, var(--yellow) 58%, var(--yellow) 94%, transparent 94%);
+    padding:0 2px;
+  }
+  .subtitle{
+    margin:16px auto 0; max-width:340px;
+    font-size:19px; line-height:1.55; font-weight:700; color:#5c4a38;
+  }
+  .subtitle b{ color:var(--red-dark); }
+  .stickers{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:22px 0 4px; }
+  .sticker{
+    font-size:13px; font-weight:900; padding:7px 11px; border-radius:999px;
+    border:2px solid var(--ink); background:#fff; box-shadow:2px 2px 0 var(--ink);
+  }
+  .sticker:nth-child(1){ background:#ffe3e8; transform:rotate(-2deg); }
+  .sticker:nth-child(2){ background:#e2ecff; transform:rotate(1.5deg); }
+  .sticker:nth-child(3){ background:#fff0c2; transform:rotate(-1deg); }
+  .sticker:nth-child(4){ background:#dcf5e3; transform:rotate(2deg); }
+  .sticker:nth-child(5){ background:#ffe9d6; transform:rotate(-1.5deg); }
+  .sticker:nth-child(6){ background:#efe4ff; transform:rotate(1deg); }
+  .sticker:nth-child(7){ background:#ffe3ec; transform:rotate(-2deg); }
+  .sticker:nth-child(8){ background:#d9f4f1; transform:rotate(1.5deg); }
+
+  .start-card{
+    margin-top:24px; background:var(--card); border:2.5px solid var(--ink);
+    border-radius:26px; padding:22px 20px 20px; box-shadow:6px 6px 0 var(--ink);
+    position:relative;
+  }
+  .start-card::before{
+    content:""; position:absolute; top:-13px; left:50%; transform:translateX(-50%) rotate(-2deg);
+    width:110px; height:24px; background:rgba(255,197,49,.75);
+    border-left:2px dashed rgba(43,33,24,.25); border-right:2px dashed rgba(43,33,24,.25);
+    border-radius:3px;
+  }
+  .meta-row{ display:flex; justify-content:center; gap:18px; flex-wrap:wrap; font-size:14px; font-weight:700; color:var(--muted); margin-bottom:16px; }
+  .meta-row span b{ color:var(--ink); font-size:16px; }
+  .btn{
+    appearance:none; border:2.5px solid var(--ink); cursor:pointer;
+    font-family:inherit; font-weight:900; border-radius:999px;
+    min-height:56px; padding:14px 22px; font-size:19px; letter-spacing:1px;
+    transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .btn:active{ transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink) !important; }
+  .btn-primary{
+    width:100%; background:var(--red); color:#fff; box-shadow:5px 5px 0 var(--ink);
+    font-size:22px;
+  }
+  .btn-primary:hover{ background:var(--red-dark); }
+  .hint{ text-align:center; margin:14px 0 0; font-size:14px; color:var(--muted); font-weight:500; }
+  .hint b{ color:var(--red-dark); }
+  .home-foot{ text-align:center; margin-top:22px; font-size:13px; color:var(--muted); line-height:1.7; }
+
+  /* ---------- quiz ---------- */
+  .quiz-top{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .back-btn{
+    flex:0 0 auto; width:44px; height:44px; border-radius:50%;
+    border:2.5px solid var(--ink); background:#fff; box-shadow:3px 3px 0 var(--ink);
+    font-size:20px; font-weight:900; cursor:pointer; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; font-family:inherit;
+  }
+  .back-btn:disabled{ opacity:.35; box-shadow:none; cursor:default; }
+  .back-btn:not(:disabled):active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .progress-box{ flex:1; }
+  .progress-label{ display:flex; justify-content:space-between; font-size:14px; font-weight:900; margin-bottom:7px; }
+  .progress-label .of{ color:var(--muted); font-weight:700; }
+  .progress-track{
+    height:16px; border:2.5px solid var(--ink); border-radius:999px; background:#fff; overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; width:0%;
+    background:repeating-linear-gradient(-45deg, var(--red) 0 12px, var(--orange) 12px 24px);
+    border-radius:999px; transition:width .35s ease;
+  }
+  .q-card{
+    background:var(--card); border:2.5px solid var(--ink); border-radius:26px;
+    box-shadow:6px 6px 0 var(--ink); padding:24px 20px 20px; position:relative;
+  }
+  .q-tag{
+    display:inline-block; background:var(--yellow); border:2px solid var(--ink);
+    border-radius:999px; padding:4px 12px; font-size:13px; font-weight:900;
+    transform:rotate(-2deg); box-shadow:2px 2px 0 var(--ink); margin-bottom:14px;
+  }
+  .q-text{ font-size:25px; line-height:1.45; font-weight:900; margin:0 0 20px; letter-spacing:.3px; }
+  .options{ display:flex; flex-direction:column; gap:12px; }
+  .opt{
+    display:flex; align-items:center; gap:13px; text-align:left; width:100%;
+    background:#fff; border:2.5px solid var(--line); border-radius:18px;
+    padding:15px 16px; min-height:64px; cursor:pointer; font-family:inherit;
+    font-size:17px; font-weight:700; line-height:1.45; color:var(--ink);
+    transition:border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .12s ease;
+  }
+  .opt:hover{ border-color:var(--orange); }
+  .opt .letter{
+    flex:0 0 auto; width:36px; height:36px; border-radius:50%;
+    background:var(--paper2); border:2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:16px;
+  }
+  .opt.selected{
+    background:#ffe9ec; border-color:var(--red);
+    box-shadow:4px 4px 0 var(--ink); transform:translate(-1px,-1px);
+  }
+  .opt.selected .letter{ background:var(--red); color:#fff; }
+  .quiz-tip{ text-align:center; color:var(--muted); font-size:13.5px; margin-top:16px; font-weight:500; }
+
+  /* ---------- calculating ---------- */
+  .calc{ text-align:center; padding:90px 10px; }
+  .calc .coin{
+    width:92px; height:92px; margin:0 auto 24px; border-radius:50%;
+    background:radial-gradient(circle at 32% 30%, #ffe9a3, var(--yellow) 60%, #e8a400);
+    border:3px solid var(--ink); box-shadow:5px 5px 0 var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:inherit; font-weight:900; font-size:44px; color:#7a5200;
+    animation:spincoin .8s ease-in-out infinite alternate;
+  }
+  @keyframes spincoin{ from{ transform:rotate(-9deg) scale(1);} to{ transform:rotate(9deg) scale(1.07);} }
+  .calc h2{ font-family:inherit; font-weight:900; font-size:32px; margin:0 0 10px; letter-spacing:2px; }
+  .calc p{ color:var(--muted); font-weight:700; margin:0; }
+
+  /* ---------- result ---------- */
+  .result-head{ text-align:center; margin-bottom:16px; }
+  .result-head .small{ font-size:15px; font-weight:900; color:var(--muted); letter-spacing:3px; }
+  .result-head h2{
+    font-family:inherit; font-weight:900;
+    font-size:34px; margin:6px 0 0; letter-spacing:2px;
+  }
+  .result-card{
+    --accent:var(--red); --accent-soft:#ffe3e8;
+    background:var(--card); border:3px solid var(--ink); border-radius:30px;
+    box-shadow:7px 7px 0 var(--ink); overflow:hidden; position:relative;
+  }
+  .rc-top{
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255,255,255,.55), transparent 42%),
+      linear-gradient(135deg, var(--accent), var(--accent) 55%, rgba(0,0,0,.14));
+    color:#fff; padding:26px 22px 22px; text-align:center; position:relative;
+  }
+  .rc-badge{
+    display:inline-block; background:#fff; color:var(--ink);
+    border:2px solid var(--ink); border-radius:999px; padding:4px 14px;
+    font-size:13px; font-weight:900; transform:rotate(-2deg); box-shadow:2px 2px 0 var(--ink);
+  }
+  .rc-icon{
+    width:96px; height:96px; margin:16px auto 6px; border-radius:50%;
+    background:#fff; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+    display:flex; align-items:center; justify-content:center; font-size:50px; line-height:1;
+  }
+  .rc-name{
+    font-family:inherit; font-weight:900;
+    font-size:clamp(38px,11vw,50px); letter-spacing:3px; margin:8px 0 4px; line-height:1.15;
+    text-shadow:3px 3px 0 rgba(0,0,0,.18);
+  }
+  .rc-slogan{ font-size:17px; font-weight:900; margin:0; opacity:.97; }
+  .rc-body{ padding:22px 22px 8px; }
+  .rc-desc{ font-size:16.5px; line-height:1.75; margin:0 0 20px; font-weight:500; }
+  .rc-desc b{ color:var(--accent); }
+  .stars-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--accent-soft); border:2px dashed var(--accent);
+    border-radius:18px; padding:13px 16px; margin-bottom:20px;
+  }
+  .stars-row .label{ font-size:14px; font-weight:900; }
+  .stars{ position:relative; font-size:25px; letter-spacing:3px; line-height:1; color:#e4d5bd; white-space:nowrap; }
+  .stars .fill{
+    position:absolute; left:0; top:0; overflow:hidden; color:#ff9f00; white-space:nowrap;
+  }
+  .rc-sec-title{
+    display:flex; align-items:center; gap:9px;
+    font-size:17px; font-weight:900; margin:0 0 12px;
+  }
+  .rc-sec-title::after{ content:""; flex:1; border-top:2.5px dashed var(--line); }
+  .jobs{ display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+  .job{
+    display:flex; gap:12px; align-items:flex-start;
+    background:#fff; border:2px solid var(--line); border-radius:16px; padding:13px 15px;
+  }
+  .job .no{
+    flex:0 0 auto; width:30px; height:30px; border-radius:50%;
+    background:var(--accent); color:#fff; border:2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:15px;
+  }
+  .job h4{ margin:1px 0 3px; font-size:16.5px; }
+  .job p{ margin:0; font-size:14px; line-height:1.55; color:var(--muted); font-weight:500; }
+  .pitfall{
+    background:#fff7e0; border:2px solid #f2c94c; border-radius:16px;
+    padding:13px 15px; font-size:15px; line-height:1.65; font-weight:500; margin-bottom:20px;
+  }
+  .pitfall b{ color:#b97d00; }
+  .lucky-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+  .lucky{
+    background:#fff; border:2px solid var(--line); border-radius:16px; padding:13px 14px; text-align:center;
+  }
+  .lucky .k{ font-size:12.5px; font-weight:900; color:var(--muted); letter-spacing:2px; margin-bottom:5px; }
+  .lucky .v{ font-size:16.5px; font-weight:900; line-height:1.4; }
+  .second{
+    display:flex; align-items:center; gap:12px;
+    background:var(--paper); border:2px dashed var(--muted); border-radius:16px;
+    padding:12px 15px; margin-bottom:22px; font-size:15px; font-weight:700;
+  }
+  .second .ic{ font-size:28px; }
+  .second b{ color:var(--red-dark); }
+  .second .pct{ margin-left:auto; font-weight:900; color:var(--muted); white-space:nowrap; }
+  .rc-foot{
+    border-top:2.5px dashed var(--line); padding:15px 22px 19px;
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .rc-foot .brand{ font-family:inherit; font-weight:900; font-size:19px; letter-spacing:1.5px; }
+  .rc-foot .brand span{ color:var(--red); }
+  .rc-foot .tag{ font-size:12.5px; color:var(--muted); font-weight:700; text-align:right; line-height:1.5; }
+
+  .result-actions{ display:flex; flex-direction:column; gap:12px; margin-top:22px; }
+  .btn-shot{ width:100%; background:var(--yellow); color:var(--ink); box-shadow:5px 5px 0 var(--ink); }
+  .btn-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .btn-ghost{ background:#fff; color:var(--ink); box-shadow:4px 4px 0 var(--ink); font-size:17px; }
+  .bars-card{
+    margin-top:24px; background:var(--card); border:2.5px solid var(--ink);
+    border-radius:24px; box-shadow:5px 5px 0 var(--ink); padding:20px;
+  }
+  .bars-card h3{ margin:0 0 4px; font-size:18px; }
+  .bars-card .sub{ margin:0 0 16px; font-size:13.5px; color:var(--muted); font-weight:500; }
+  .bar-row{ display:flex; align-items:center; gap:10px; margin-bottom:11px; font-size:14px; font-weight:700; }
+  .bar-row .nm{ flex:0 0 108px; white-space:nowrap; font-size:13.5px; }
+  .bar-track{ flex:1; height:14px; background:var(--paper2); border-radius:999px; overflow:hidden; border:1.5px solid var(--line); }
+  .bar-fill{ height:100%; border-radius:999px; width:0; transition:width .7s ease; }
+  .bar-row .sc{ flex:0 0 34px; text-align:right; color:var(--muted); font-weight:900; }
+  .disclaimer{ text-align:center; font-size:12.5px; color:var(--muted); line-height:1.7; margin-top:22px; }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%, 20px); z-index:50;
+    background:var(--ink); color:#fff; font-weight:700; font-size:15px; line-height:1.5;
+    padding:13px 20px; border-radius:16px; max-width:min(88vw, 400px); text-align:center;
+    opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+    box-shadow:0 12px 30px rgba(0,0,0,.25);
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+  .confetti{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:40; }
+  .confetti i{
+    position:absolute; top:-16px; width:10px; height:16px; border-radius:3px;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform:translateY(110dvh) rotate(680deg); opacity:.15; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 首页 -->
+  <section class="screen active" id="screen-home">
+    <div class="top-row">
+      <span class="pill red">年末必测</span>
+      <span class="pill yellow">打工人专属</span>
+    </div>
+    <div class="hero">
+      <div class="year">2027</div>
+      <h1>副业<span class="hl">天赋</span>测试</h1>
+      <p class="subtitle">24道题，测你2027<br>靠什么<b>多赚一份钱</b></p>
+      <div class="stickers" id="talent-stickers" aria-label="八种副业天赋"></div>
+    </div>
+    <div class="start-card">
+      <div class="meta-row">
+        <span><b>24</b> 道题</span>
+        <span>预计 <b>2</b> 分钟</span>
+        <span><b>8</b> 种天赋</span>
+      </div>
+      <button class="btn btn-primary" id="btn-start" type="button">开始测我的天赋 →</button>
+      <p class="hint">凭第一感觉选，别想太久 · 测完记得<b>截图发小红书</b></p>
+    </div>
+    <p class="home-foot">工资是底气，副业是退路。<br>先测测你天生适合靠哪一招搞钱。</p>
+  </section>
+
+  <!-- 答题 -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-top">
+      <button class="back-btn" id="btn-back" type="button" aria-label="返回上一题">‹</button>
+      <div class="progress-box">
+        <div class="progress-label">
+          <span id="progress-text">第 1 / 24 题</span>
+          <span class="of" id="progress-pct">4%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+    <div class="q-card">
+      <span class="q-tag" id="q-tag">热身题</span>
+      <h2 class="q-text" id="q-text"></h2>
+      <div class="options" id="options"></div>
+    </div>
+    <p class="quiz-tip">点选后自动进入下一题 · 点左上角可以回去改答案</p>
+  </section>
+
+  <!-- 计算中 -->
+  <section class="screen" id="screen-calc">
+    <div class="calc">
+      <div class="coin">¥</div>
+      <h2>正在翻你的搞钱命盘…</h2>
+      <p id="calc-line">数一数你身上的天赋点</p>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section class="screen" id="screen-result">
+    <div class="result-head">
+      <div class="small">测 试 结 果</div>
+      <h2>你的2027副业天赋是</h2>
+    </div>
+
+    <article class="result-card" id="result-card">
+      <div class="rc-top">
+        <span class="rc-badge" id="rc-badge">内容型天赋</span>
+        <div class="rc-icon" id="rc-icon" aria-hidden="true">🎬</div>
+        <h3 class="rc-name" id="rc-name"></h3>
+        <p class="rc-slogan" id="rc-slogan"></p>
+      </div>
+      <div class="rc-body">
+        <p class="rc-desc" id="rc-desc"></p>
+        <div class="stars-row">
+          <span class="label">2027搞钱指数</span>
+          <span class="stars" id="rc-stars" aria-label="">★★★★★<span class="fill">★★★★★</span></span>
+        </div>
+        <h4 class="rc-sec-title">最适合你的3个副业</h4>
+        <div class="jobs" id="rc-jobs"></div>
+        <div class="pitfall" id="rc-pitfall"></div>
+        <div class="lucky-grid">
+          <div class="lucky"><div class="k">幸运搞钱道具</div><div class="v" id="rc-lucky"></div></div>
+          <div class="lucky"><div class="k">你的口头禅</div><div class="v" id="rc-motto"></div></div>
+        </div>
+        <div class="second" id="rc-second"></div>
+      </div>
+      <div class="rc-foot">
+        <div class="brand"><span>2027</span>副业天赋测试</div>
+        <div class="tag">24道题测出<br>你的搞钱天赋</div>
+      </div>
+    </article>
+
+    <div class="result-actions">
+      <button class="btn btn-shot" id="btn-shot" type="button">📸 截图分享到小红书</button>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="btn-copy" type="button">复制分享文案</button>
+        <button class="btn btn-ghost" id="btn-again" type="button">↻ 再测一次</button>
+      </div>
+    </div>
+
+    <div class="bars-card">
+      <h3>你的天赋分布</h3>
+      <p class="sub">24道题的得分全貌，主天赋之外，第二天赋也值得开发。</p>
+      <div id="bars"></div>
+    </div>
+
+    <p class="disclaimer">本测试为趣味向，结果仅供参考，不构成收入承诺。<br>副业有风险，投入时间和金钱前请先小步验证。</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* 天赋顺序：0内容 1技术 2交易 3运营 4审美 5知识 6手作 7信息 */
+  var TALENTS = [
+    {
+      name:"内容爆款体质", type:"内容型天赋", icon:"🎬", color:"#ff2442", soft:"#ffe3e8",
+      slogan:"「别人刷手机，你刷的是选题库」",
+      desc:"你天生有网感：刷到一条爆款，别人哈哈哈，你已经在拆它的标题、节奏和钩子了。表达欲就是你的生产力，<b>越分享越有钱途</b>，账号就是你2027的第二份工资条。",
+      jobs:[
+        ["短视频 / 图文账号","从你的真实生活切入：打工日常、省钱实测、副业记录，真实感就是流量密码。"],
+        ["图文带货 / 好物分享","把你真心用过的好东西拍出来，佣金虽小，滚起来就是睡后收入。"],
+        ["账号代运营","帮本地商家拍探店、写笔记，商家缺的正是你这种懂平台的人。"]
+      ],
+      pitfall:"避坑提醒：别一上来就买相机投流。先用手机连更30条，数据会告诉你哪条路通，爆款是测出来的不是等出来的。",
+      stars:5, lucky:"手机支架 + 补光灯", motto:"「这条能爆，信我」"
+    },
+    {
+      name:"技术变现型", type:"技术型天赋", icon:"🛠️", color:"#2f7bff", soft:"#e2ecff",
+      slogan:"「重复的活，写个脚本让它自己干」",
+      desc:"你看到重复劳动就手痒，看到繁琐流程就想自动化。别人卖时间，你卖工具——<b>一次做出来，反复卖很多次</b>，这正是技术人搞副业最香的地方。",
+      jobs:[
+        ["接单开发 / 小程序","商家的小程序、预约系统、报价工具，需求真实且愿意付费。"],
+        ["自动化服务","帮人做表格自动化、数据整理、批量处理，按次或包月收费。"],
+        ["模板 / 工具售卖","把你自用的脚本和模板打包上架，长尾收入细水长流。"]
+      ],
+      pitfall:"避坑提醒：别免费给人做「顺手的小忙」，更别接需求说不清的单。先收定金、写清范围，技术人的时间最贵。",
+      stars:4.5, lucky:"机械键盘", motto:"「这个能自动化」"
+    },
+    {
+      name:"交易嗅觉型", type:"交易型天赋", icon:"📈", color:"#e8590c", soft:"#ffe9d6",
+      slogan:"「价格一动，你的雷达先响」",
+      desc:"你对价格和时机异常敏感：什么在涨、什么被低估、哪里有价差，你总能先人一步闻到。你的天赋不是赌，是<b>算得清账、下得了手、收得住心</b>。",
+      jobs:[
+        ["二手倒卖 / 捡漏转卖","在闲置平台低买高卖你懂行的品类，信息差就是利润。"],
+        ["信息差选品","把A平台便宜、B平台热卖的货搬过去，赚的是眼光和手速。"],
+        ["行情类内容","把你的价格观察做成账号，粉丝和变现一起攒。"]
+      ],
+      pitfall:"避坑提醒：交易不承诺收益，杠杆和借钱入场是大忌。只用闲钱、先小仓验证，落袋为安比账面浮盈重要一百倍。",
+      stars:4, lucky:"计算器", motto:"「先算利润率」"
+    },
+    {
+      name:"运营操盘手", type:"运营型天赋", icon:"🧲", color:"#7c3aed", soft:"#efe4ff",
+      slogan:"「你一开口，人就聚起来了」",
+      desc:"你天生会组局：拉群、定规则、调气氛、推节奏，一群人到你手里就变成一个能运转的生意。<b>人气就是你的资产</b>，2027把人聚对地方，钱自然跟着来。",
+      jobs:[
+        ["社群团购 / 拼单","小区群、宝妈群、公司群，团长佣金是离你最近的副业。"],
+        ["活动策划执行","市集、沙龙、品牌快闪，商家缺能落地的人，你就是。"],
+        ["商家代运营","帮小店做会员群、活动和复购，按月收服务费。"]
+      ],
+      pitfall:"避坑提醒：别什么群都接、什么货都团。选品翻车一次，信任就清零——你的信誉比佣金值钱。",
+      stars:5, lucky:"群公告置顶位", motto:"「来，我组个局」"
+    },
+    {
+      name:"审美好物型", type:"审美型天赋", icon:"✨", color:"#e64980", soft:"#ffe3ec",
+      slogan:"「你挑的东西，朋友闭眼跟着买」",
+      desc:"你的眼光毒得很：同价位的东西，你总能挑出质感最好的那个。审美在2027就是硬通货——<b>别人卖货，你卖的是「跟着你买不会错」</b>。",
+      jobs:[
+        ["选品带货","把你的购物清单做成内容，佣金和信任一起涨。"],
+        ["穿搭 / 美妆分享","平价替代、通勤穿搭、素人改造，真实感最吸粉。"],
+        ["好物测评","认真测、说真话，品牌方最爱找这种账号合作。"]
+      ],
+      pitfall:"避坑提醒：别为了佣金推自己都不会用的东西。审美型人设塌房只需一次恰烂饭，口碑才是你的复利。",
+      stars:4.5, lucky:"一面好镜子", motto:"「这个质感不对」"
+    },
+    {
+      name:"知识变现型", type:"知识型天赋", icon:"📚", color:"#0ca678", soft:"#d9f4ec",
+      slogan:"「你讲一遍，别人就全懂了」",
+      desc:"你最擅长把复杂的东西讲简单：同事听你讲完直呼通透。知识在2027可以打包、可以复用、可以长尾售卖，<b>你脑子里的经验，就是现成的产品</b>。",
+      jobs:[
+        ["小课程 / 训练营","把你工作中最拿手的一招做成课，先卖给10个人验证。"],
+        ["1对1咨询","简历、面试、职业规划、行业入门，按小时收费。"],
+        ["资料整理售卖","模板、清单、题库、攻略包，一次整理长期卖。"]
+      ],
+      pitfall:"避坑提醒：别等「学透了」再开始卖。先做最小版本收反馈，学员的问题就是你最好的课程大纲。",
+      stars:4.5, lucky:"降噪耳机", motto:"「我给你捋一下」"
+    },
+    {
+      name:"手作匠人型", type:"手作型天赋", icon:"🧶", color:"#d6336c", soft:"#ffe8f0",
+      slogan:"「双手开光，做啥都精致」",
+      desc:"你的手比嘴值钱：别人看教程，你已经做出来了。在什么都量产的2027，<b>「手工定制」四个字自带溢价</b>，你的耐心和手艺就是别人抄不走的护城河。",
+      jobs:[
+        ["手作售卖","编织、串珠、滴胶、黏土……先从你做得最顺手的那款开始。"],
+        ["个性定制","宠物头像、纪念日礼物、情侣款，定制单利润最高。"],
+        ["烘焙 / 私房美食","蛋糕、甜品、节气礼盒，朋友圈就是你的第一家店。"]
+      ],
+      pitfall:"避坑提醒：先算清材料+工时再定价，别把自己做成廉价劳动力。限量接单，稀缺感也是定价权。",
+      stars:4, lucky:"一双好用的手", motto:"「我自己做一个」"
+    },
+    {
+      name:"信息差猎手", type:"信息型天赋", icon:"🕵️", color:"#1098ad", soft:"#d9f4f1",
+      slogan:"「有事找你，准没错」",
+      desc:"你消息灵通得像个活地图：哪里有优惠、谁有资源、什么活动在招募，你总是第一个知道。<b>信息差就是钱差</b>，你缺的只是把消息变成服务的临门一脚。",
+      jobs:[
+        ["资源对接 / 撮合","帮供需两边牵线，赚的是信任和效率的钱。"],
+        ["票务 / 活动信息服务","演出、展览、本地活动，整理成靠谱的信息源。"],
+        ["本地服务撮合","搬家、保洁、维修、家教……本地需求永远在。"]
+      ],
+      pitfall:"避坑提醒：信息要核实再转发，票务和预付类尤其小心。一次假消息，砸的是你「靠谱」的招牌。",
+      stars:4.5, lucky:"满格的手机电量", motto:"「我有个渠道」"
+    }
+  ];
+
+  /* 24题：每题4个选项，t 为天赋下标；8种天赋各出现12次，保证均衡 */
+  var QUESTIONS = [
+    { tag:"热身题", q:"下班后，你最常刷什么？", opts:[
+      ["爆款笔记和短视频，边刷边想「这我也能拍」",0],
+      ["工具测评、AI新玩法，想试试能不能自动化",1],
+      ["价格走势和二手行情，看看今天啥涨啥跌",2],
+      ["群聊和朋友动态，谁在组局我先报名",3]
+    ]},
+    { tag:"热身题", q:"你的手机相册里，最多的是什么？", opts:[
+      ["好看的穿搭、探店和配色截图",4],
+      ["课程截图、干货长图、读书笔记",5],
+      ["自己做的东西：饭菜、手工、改造前后",6],
+      ["各种截图：优惠、票务、活动、聊天记录",7]
+    ]},
+    { tag:"朋友眼中的你", q:"朋友找你帮忙，通常是因为？", opts:[
+      ["手机电脑出问题、表格公式不会弄",1],
+      ["帮想文案标题，或者拍个好看的视频",0],
+      ["帮讲题、改简历、梳理知识点",5],
+      ["帮挑衣服礼物，问「这套搭吗」",4]
+    ]},
+    { tag:"搞钱直觉", q:"看到别人副业赚钱，你的第一反应是？", opts:[
+      ["先问他：客户都是怎么拉来的？",3],
+      ["先算成本和利润，值不值得入场",2],
+      ["先打听：渠道和消息是哪来的？",7],
+      ["先想：这个我能不能做出来卖？",6]
+    ]},
+    { tag:"生活现场", q:"周末的理想状态是？", opts:[
+      ["窝着做点手工或烘焙，成品发出去",6],
+      ["逛街探店，顺便淘好看的小东西",4],
+      ["拍拍剪剪，攒够一周的素材",0],
+      ["复盘行情，捡漏挂单买卖",2]
+    ]},
+    { tag:"打工日常", q:"你最受不了哪种工作？", opts:[
+      ["信息不透明，全靠猜来猜去",7],
+      ["重复手动操作，明明能自动化的活",1],
+      ["没人配合，项目根本推不动",3],
+      ["只干活不成长，学不到新东西",5]
+    ]},
+    { tag:"搞钱直觉", q:"给你1万块启动金，你先干嘛？", opts:[
+      ["囤一批自己看好的选品试卖",4],
+      ["买设备、投流量，先把账号做起来",0],
+      ["找靠谱渠道和资源，先占住信息位",7],
+      ["组个小团队或社群，先把人聚起来",3]
+    ]},
+    { tag:"生活现场", q:"你发朋友圈 / 小红书的风格是？", opts:[
+      ["很少发，发也是价格和行情观察",2],
+      ["发干货总结，像一节小型公开课",5],
+      ["潜水，只晒自己做的小工具",1],
+      ["发成品图，配一句「今日份手作完成」",6]
+    ]},
+    { tag:"时代浪潮", q:"你对AI工具的态度是？", opts:[
+      ["先拉群分享，让大家一起用起来",3],
+      ["能帮我打版、配色、想款式就好",6],
+      ["帮我写脚本剪视频，产能直接翻倍",0],
+      ["帮我整理资料，做成课程卖",5]
+    ]},
+    { tag:"社交模式", q:"和陌生人打交道，你是？", opts:[
+      ["自来熟，聊两句就摸清对方需求",7],
+      ["先看对方穿搭品味，话题自然就来了",4],
+      ["不废话，谈价格谈条件最舒服",2],
+      ["能线上解决就别见面，文字沟通",1]
+    ]},
+    { tag:"生活现场", q:"逛商场或刷购物App时，你在想什么？", opts:[
+      ["这个我能自己做，还能做得更好",6],
+      ["哪里买更便宜？有没有内部价？",7],
+      ["这个品类最近好火，能拍一期",0],
+      ["这功能我能做个小程序替代",1]
+    ]},
+    { tag:"朋友眼中的你", q:"同事夸你最多的一句是？", opts:[
+      ["「你讲得太清楚了」",5],
+      ["「你眼光真好，帮我挑挑」",4],
+      ["「有你在，活动肯定热闹」",3],
+      ["「你这算盘打得真精」",2]
+    ]},
+    { tag:"副业节奏", q:"如果副业只能选一种节奏，你选？", opts:[
+      ["看准时机出手，不用天天盯着",2],
+      ["定期组局开团，热热闹闹赚钱",3],
+      ["每天更新，靠内容滚雪球",0],
+      ["慢慢打磨一套课，长尾卖下去",5]
+    ]},
+    { tag:"生活现场", q:"你的收藏夹里，躺着最多的是？", opts:[
+      ["穿搭美妆、家居好物",4],
+      ["手工教程、烘焙配方",6],
+      ["优惠信息、本地活动、资源帖",7],
+      ["工具教程、自动化技巧",1]
+    ]},
+    { tag:"时代浪潮", q:"遇到一个新风口，你先做什么？", opts:[
+      ["研究能不能做个工具蹭上",1],
+      ["看能不能组局、招商、拉商家",3],
+      ["想想能做出什么实物产品",6],
+      ["先发一条内容，测测流量",0]
+    ]},
+    { tag:"搞钱直觉", q:"你的记账方式是？", opts:[
+      ["做成表格复盘，还能分享经验",5],
+      ["精确到每笔价差和利润率",2],
+      ["记渠道和人情账，谁欠谁的门儿清",7],
+      ["为好看买单时，从不手软",4]
+    ]},
+    { tag:"社交模式", q:"朋友聚会里，你的角色是？", opts:[
+      ["消息中心，谁有啥资源都来问我",7],
+      ["气氛组兼记录员，照片视频我来拍",0],
+      ["买单算账，优惠券我来凑",2],
+      ["负责选餐厅选礼物，品味担当",4]
+    ]},
+    { tag:"脑洞题", q:"你最想拥有的超能力是？", opts:[
+      ["双手开光，做什么都精致",6],
+      ["一键自动化，重复活全消失",1],
+      ["过目不忘，学什么会什么",5],
+      ["一呼百应，人都听我安排",3]
+    ]},
+    { tag:"副业节奏", q:"选副业时，你最看重什么？", opts:[
+      ["自己真心喜欢、审美在线",4],
+      ["信息差够大，别人还不知道",7],
+      ["能复用技术，一次做多次卖",1],
+      ["能涨粉，有表达欲的出口",0]
+    ]},
+    { tag:"生活现场", q:"你处理闲置物品的方式是？", opts:[
+      ["改造一下，变成新东西",6],
+      ["组织群里拼单团购，一起处理",3],
+      ["查行情定价，挂二手平台卖",2],
+      ["整理成经验帖，顺便教别人避坑",5]
+    ]},
+    { tag:"深夜emo", q:"深夜睡不着，你在想什么？", opts:[
+      ["那个脚本还能再优化一下",1],
+      ["明天穿什么、家里怎么布置",4],
+      ["明天发什么选题会爆",0],
+      ["群里的活动怎么搞更热闹",3]
+    ]},
+    { tag:"朋友眼中的你", q:"哪种夸奖最让你开心？", opts:[
+      ["「你真会赚钱，时机抓得准」",2],
+      ["「找你准没错，啥消息都有」",7],
+      ["「听你讲完，我全懂了」",5],
+      ["「你做的东西太精致了」",6]
+    ]},
+    { tag:"脑洞题", q:"如果开一家小店，你开什么？", opts:[
+      ["知识小店：课程 + 咨询",5],
+      ["工具小店：模板 + 自动化服务",1],
+      ["网红小店：边卖边直播拍内容",0],
+      ["资源小店：票务 / 本地服务撮合",7]
+    ]},
+    { tag:"最后一题", q:"最后，2027你最想实现的是？", opts:[
+      ["把好品味变成实实在在的收入",4],
+      ["靠手艺接定制单，排到满档",6],
+      ["带着一群人一起赚钱",3],
+      ["抓住几次大机会，落袋为安",2]
+    ]}
+  ];
+
+  var TOTAL = QUESTIONS.length;
+  var answers = new Array(TOTAL).fill(null); /* 每题选中的选项下标 */
+  var current = 0;
+  var locked = false;
+  var resultData = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var screens = { home:$("screen-home"), quiz:$("screen-quiz"), calc:$("screen-calc"), result:$("screen-result") };
+
+  function show(name){
+    Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("active", k===name); });
+    window.scrollTo(0,0);
+  }
+
+  /* 首页天赋贴纸 */
+  $("talent-stickers").innerHTML = TALENTS.map(function(t){
+    return '<span class="sticker">' + t.icon + " " + t.name + "</span>";
+  }).join("");
+
+  function renderQuestion(){
+    var q = QUESTIONS[current];
+    $("progress-text").textContent = "第 " + (current+1) + " / " + TOTAL + " 题";
+    var pct = Math.round((current+1)/TOTAL*100);
+    $("progress-pct").textContent = pct + "%";
+    $("progress-fill").style.width = pct + "%";
+    $("btn-back").disabled = current === 0;
+    $("q-tag").textContent = q.tag;
+    $("q-text").textContent = q.q;
+    var letters = ["A","B","C","D"];
+    $("options").innerHTML = q.opts.map(function(opt, i){
+      var sel = answers[current] === i ? " selected" : "";
+      return '<button type="button" class="opt' + sel + '" data-i="' + i + '">' +
+        '<span class="letter">' + letters[i] + "</span><span>" + opt[0] + "</span></button>";
+    }).join("");
+    var btns = $("options").querySelectorAll(".opt");
+    btns.forEach(function(btn){
+      btn.addEventListener("click", function(){ choose(parseInt(btn.getAttribute("data-i"),10), btn); });
+    });
+  }
+
+  function choose(i, btn){
+    if (locked) return;
+    locked = true;
+    answers[current] = i;
+    var btns = $("options").querySelectorAll(".opt");
+    btns.forEach(function(b){ b.classList.remove("selected"); });
+    btn.classList.add("selected");
+    setTimeout(function(){
+      locked = false;
+      if (current < TOTAL - 1){
+        current++;
+        renderQuestion();
+      } else {
+        finish();
+      }
+    }, 260);
+  }
+
+  $("btn-back").addEventListener("click", function(){
+    if (locked || current === 0) return;
+    current--;
+    renderQuestion();
+  });
+
+  $("btn-start").addEventListener("click", function(){
+    current = 0;
+    answers = new Array(TOTAL).fill(null);
+    show("quiz");
+    renderQuestion();
+  });
+
+  var CALC_LINES = ["数一数你身上的天赋点","翻一翻你的搞钱命盘","给你的天赋排个名次"];
+  function finish(){
+    show("calc");
+    var n = 0;
+    var timer = setInterval(function(){
+      n++;
+      if (n < CALC_LINES.length) $("calc-line").textContent = CALC_LINES[n];
+    }, 380);
+    setTimeout(function(){
+      clearInterval(timer);
+      renderResult();
+      show("result");
+      confetti();
+    }, 1250);
+  }
+
+  function computeScores(){
+    var scores = new Array(TALENTS.length).fill(0);
+    answers.forEach(function(a, qi){
+      if (a !== null) scores[QUESTIONS[qi].opts[a][1]]++;
+    });
+    var order = scores.map(function(s,i){ return {i:i, s:s}; })
+      .sort(function(a,b){ return b.s - a.s || a.i - b.i; });
+    return { scores:scores, order:order };
+  }
+
+  function renderResult(){
+    var r = computeScores();
+    var top = TALENTS[r.order[0].i];
+    var second = TALENTS[r.order[1].i];
+    var secondScore = r.order[1].s;
+    resultData = { top:top, second:second, topScore:r.order[0].s, secondScore:secondScore };
+
+    var card = $("result-card");
+    card.style.setProperty("--accent", top.color);
+    card.style.setProperty("--accent-soft", top.soft);
+
+    $("rc-badge").textContent = top.type;
+    $("rc-icon").textContent = top.icon;
+    $("rc-name").textContent = top.name;
+    $("rc-slogan").textContent = top.slogan;
+    $("rc-desc").innerHTML = top.desc;
+
+    var starsEl = $("rc-stars");
+    starsEl.setAttribute("aria-label", "2027搞钱指数 " + top.stars + " 星，满分5星");
+    starsEl.querySelector(".fill").style.width = (top.stars/5*100) + "%";
+
+    $("rc-jobs").innerHTML = top.jobs.map(function(job, i){
+      return '<div class="job"><span class="no">' + (i+1) + "</span><div><h4>" + job[0] +
+        "</h4><p>" + job[1] + "</p></div></div>";
+    }).join("");
+
+    $("rc-pitfall").innerHTML = "⚠️ <b>" + top.pitfall.split("：")[0] + "：</b>" +
+      top.pitfall.split("：").slice(1).join("：");
+    $("rc-lucky").textContent = top.lucky;
+    $("rc-motto").textContent = top.motto;
+    $("rc-second").innerHTML =
+      '<span class="ic">' + second.icon + '</span><span>隐藏第二天赋：<b>' + second.name +
+      "</b></span><span class=\"pct\">" + secondScore + " 分</span>";
+
+    var max = Math.max.apply(null, r.scores.concat([1]));
+    $("bars").innerHTML = r.order.map(function(o){
+      var t = TALENTS[o.i];
+      var w = Math.round(o.s / max * 100);
+      return '<div class="bar-row"><span class="nm">' + t.icon + " " + t.name + '</span>' +
+        '<span class="bar-track"><span class="bar-fill" data-w="' + w +
+        '" style="background:' + t.color + ';display:block"></span></span>' +
+        '<span class="sc">' + o.s + "分</span></div>";
+    }).join("");
+    requestAnimationFrame(function(){
+      setTimeout(function(){
+        document.querySelectorAll(".bar-fill").forEach(function(el){
+          el.style.width = el.getAttribute("data-w") + "%";
+        });
+      }, 60);
+    });
+  }
+
+  function confetti(){
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var box = $("confetti");
+    var colors = ["#ff2442","#ff7a1a","#ffc531","#1db954","#2f7bff","#e64980"];
+    box.innerHTML = "";
+    for (var i = 0; i < 42; i++){
+      var p = document.createElement("i");
+      p.style.left = Math.random()*100 + "vw";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (1.6 + Math.random()*1.4) + "s";
+      p.style.animationDelay = (Math.random()*0.5) + "s";
+      p.style.transform = "rotate(" + Math.random()*360 + "deg)";
+      box.appendChild(p);
+    }
+    setTimeout(function(){ box.innerHTML = ""; }, 3800);
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+  }
+
+  $("btn-shot").addEventListener("click", function(){
+    document.getElementById("result-card").scrollIntoView({ behavior:"smooth", block:"start" });
+    toast("把结果卡完整滑进屏幕，长按电源键+音量键截图，就能发小红书啦 📸");
+  });
+
+  $("btn-copy").addEventListener("click", function(){
+    if (!resultData) return;
+    var text = "我测了《2027副业天赋测试》，结果是「" + resultData.top.name + "」" +
+      resultData.top.slogan + " 隐藏第二天赋是「" + resultData.second.name +
+      "」。24道题测你2027靠什么多赚一份钱，你也来测测！";
+    function done(){ toast("分享文案已复制，去小红书粘贴吧 ✍️"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ toast(text); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+  });
+
+  $("btn-again").addEventListener("click", function(){
+    current = 0;
+    answers = new Array(TOTAL).fill(null);
+    resultData = null;
+    show("home");
+  });
+})();
+</script>
+</body>
+</html>
