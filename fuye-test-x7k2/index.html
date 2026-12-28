@@ -322,6 +322,13 @@
   @keyframes fall{
     to{ transform:translateY(110dvh) rotate(680deg); opacity:.15; }
   }
+
+  .save-overlay{position:fixed;inset:0;z-index:80;background:rgba(20,14,8,.92);display:none;overflow-y:auto;padding:18px 14px 34px;text-align:center}
+  .save-overlay.show{display:block}
+  .save-overlay .tip{color:#fff;font-weight:900;font-size:18px;line-height:1.6;margin:4px 0 14px}
+  .save-overlay .tip small{display:block;font-size:13px;font-weight:500;opacity:.85}
+  .save-overlay img{width:min(100%,520px);height:auto;border-radius:18px;box-shadow:0 16px 44px rgba(0,0,0,.45);-webkit-touch-callout:default}
+  .save-close{margin-top:18px;background:#fff;color:var(--ink);box-shadow:4px 4px 0 #000}
 </style>
 </head>
 <body>
@@ -346,7 +353,7 @@
         <span><b>8</b> 种天赋</span>
       </div>
       <button class="btn btn-primary" id="btn-start" type="button">开始测我的天赋 →</button>
-      <p class="hint">凭第一感觉选，别想太久 · 测完记得<b>截图发小红书</b></p>
+      <p class="hint">凭第一感觉选，别想太久 · 测完记得<b>保存结果图发小红书</b></p>
     </div>
     <p class="home-foot">工资是底气，副业是退路。<br>先测测你天生适合靠哪一招搞钱。</p>
   </section>
@@ -416,7 +423,7 @@
     </article>
 
     <div class="result-actions">
-      <button class="btn btn-shot" id="btn-shot" type="button">📸 截图分享到小红书</button>
+      <button class="btn btn-shot" id="btn-shot" type="button">📸 保存结果图</button>
       <div class="btn-row">
         <button class="btn btn-ghost" id="btn-copy" type="button">复制分享文案</button>
         <button class="btn btn-ghost" id="btn-again" type="button">↻ 再测一次</button>
@@ -433,6 +440,11 @@
   </section>
 </div>
 
+<div class="save-overlay" id="save-overlay" role="dialog" aria-label="保存结果图">
+  <p class="tip">长按图片保存到相册 📸<small>保存后就能发小红书啦 · 点下方按钮关闭</small></p>
+  <img id="save-img" alt="2027副业天赋测试结果图">
+  <br><button class="btn save-close" id="save-close" type="button">关闭</button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
@@ -790,7 +802,7 @@
     var top = TALENTS[r.order[0].i];
     var second = TALENTS[r.order[1].i];
     var secondScore = r.order[1].s;
-    resultData = { top:top, second:second, topScore:r.order[0].s, secondScore:secondScore };
+    resultData = { top:top, second:second, topScore:r.order[0].s, secondScore:secondScore, scores:r.scores, order:r.order };
 
     var card = $("result-card");
     card.style.setProperty("--accent", top.color);
@@ -863,9 +875,137 @@
     toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
   }
 
+
+  function stripHtml(t){ var d=document.createElement("div"); d.innerHTML=t; return d.textContent; }
+  function wrapLines(ctx,text,maxW){
+    var lines=[],cur="";
+    for(var i=0;i<text.length;i++){
+      var ch=text[i];
+      if(ctx.measureText(cur+ch).width>maxW && cur){ lines.push(cur); cur=ch; } else cur+=ch;
+    }
+    if(cur) lines.push(cur);
+    return lines;
+  }
+  function rr(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+  function buildResultImage(){
+    var top=resultData.top, second=resultData.second;
+    var W=1080, pad=72, inner=W-pad*2;
+    var meas=document.createElement("canvas").getContext("2d");
+    var F='"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+    function lines(text,font,maxW){ meas.font=font; return wrapLines(meas,text,maxW); }
+    var descL=lines(stripHtml(top.desc),"500 40px "+F,inner-8);
+    var jobBlocks=top.jobs.map(function(j){ return {t:j[0], ls:lines(j[1],"500 34px "+F,inner-150)}; });
+    var pitL=lines(top.pitfall,"500 36px "+F,inner-56);
+    var sloganL=lines(top.slogan,"900 40px "+F,inner);
+    var H=64+56+70+150+96+sloganL.length*54+48
+      +descL.length*62+36+118+36+64
+      +jobBlocks.reduce(function(a,j){return a+58+j.ls.length*48+30;},0)+8
+      +pitL.length*56+64+36+150+36+104+64
+      +70+8*76+56+120+220;
+    var c=document.createElement("canvas"); c.width=W; c.height=H;
+    var x=c.getContext("2d");
+    x.fillStyle="#fff6e8"; x.fillRect(0,0,W,H);
+    x.strokeStyle="#2b2118"; x.lineWidth=6; rr(x,24,24,W-48,H-48,44); x.fillStyle="#fffdf8"; x.fill(); x.stroke();
+    var y=64; x.textAlign="center"; x.fillStyle="#8a7663";
+    x.font="900 34px "+F; x.fillText("测 试 结 果",W/2,y+34); y+=56;
+    x.fillStyle="#2b2118"; x.font="900 52px "+F; x.fillText("你的2027副业天赋是",W/2,y+52); y+=70;
+    // header band
+    rr(x,pad,y,inner,150+96+sloganL.length*54+30,36); x.fillStyle=top.color; x.fill();
+    var hy=y+44;
+    x.font="900 30px "+F; var bw=x.measureText(top.type).width+56;
+    rr(x,(W-bw)/2,hy,bw,52,26); x.fillStyle="#fff"; x.fill();
+    x.fillStyle="#2b2118"; x.fillText(top.type,W/2,hy+37); hy+=72;
+    x.font="84px "+F; x.fillText(top.icon,W/2,hy+78); hy+=108;
+    x.fillStyle="#fff"; x.font="900 84px "+F; x.fillText(top.name,W/2,hy+80); hy+=104;
+    x.font="900 40px "+F;
+    sloganL.forEach(function(l){ x.fillText(l,W/2,hy+40); hy+=54; });
+    y+=150+96+sloganL.length*54+78;
+    x.textAlign="left"; x.fillStyle="#2b2118"; x.font="500 40px "+F;
+    descL.forEach(function(l){ x.fillText(l,pad,y+40); y+=62; });
+    y+=36;
+    rr(x,pad,y,inner,118,28); x.fillStyle=top.soft; x.fill();
+    x.setLineDash([10,8]); x.strokeStyle=top.color; x.lineWidth=3; x.stroke(); x.setLineDash([]);
+    x.fillStyle="#2b2118"; x.font="900 36px "+F; x.fillText("2027搞钱指数",pad+36,y+72);
+    var stars="★★★★★"; x.font="54px "+F; x.textAlign="right";
+    x.fillStyle="#e4d5bd"; x.fillText(stars,W-pad-36,y+76);
+    x.save(); x.beginPath(); x.rect(W-pad-36-x.measureText(stars).width,y+10,x.measureText(stars).width*(top.stars/5),100); x.clip();
+    x.fillStyle="#ff9f00"; x.fillText(stars,W-pad-36,y+76); x.restore();
+    x.textAlign="left"; y+=118+36;
+    x.fillStyle="#2b2118"; x.font="900 42px "+F; x.fillText("最适合你的3个副业",pad,y+42); y+=64;
+    jobBlocks.forEach(function(j,i){
+      var bh=58+j.ls.length*48+6;
+      rr(x,pad,y,inner,bh,26); x.fillStyle="#fff"; x.fill(); x.strokeStyle="#f0ddc2"; x.lineWidth=3; x.stroke();
+      x.beginPath(); x.arc(pad+58,y+58,32,0,7); x.fillStyle=top.color; x.fill();
+      x.fillStyle="#fff"; x.font="900 34px "+F; x.textAlign="center"; x.fillText(String(i+1),pad+58,y+70); x.textAlign="left";
+      x.fillStyle="#2b2118"; x.font="900 40px "+F; x.fillText(j.t,pad+116,y+56);
+      x.fillStyle="#8a7663"; x.font="500 34px "+F;
+      j.ls.forEach(function(l,k){ x.fillText(l,pad+116,y+108+k*48); });
+      y+=bh+24;
+    });
+    y+=8;
+    var ph=pitL.length*56+56;
+    rr(x,pad,y,inner,ph,26); x.fillStyle="#fff7e0"; x.fill(); x.strokeStyle="#f2c94c"; x.lineWidth=3; x.stroke();
+    x.fillStyle="#2b2118"; x.font="500 36px "+F;
+    pitL.forEach(function(l,k){ x.fillText(l,pad+28,y+58+k*56); });
+    y+=ph+36;
+    var colW=(inner-24)/2;
+    [["幸运搞钱道具",top.lucky],["你的口头禅",top.motto]].forEach(function(it,i){
+      var cx=pad+i*(colW+24);
+      rr(x,cx,y,colW,150,26); x.fillStyle="#fff"; x.fill(); x.strokeStyle="#f0ddc2"; x.lineWidth=3; x.stroke();
+      x.textAlign="center"; x.fillStyle="#8a7663"; x.font="900 28px "+F; x.fillText(it[0],cx+colW/2,y+52);
+      x.fillStyle="#2b2118"; x.font="900 38px "+F;
+      var ls=lines(it[1],"900 38px "+F,colW-36);
+      ls.slice(0,2).forEach(function(l,k){ x.fillText(l,cx+colW/2,y+104+k*44); });
+      x.textAlign="left";
+    });
+    y+=150+36;
+    rr(x,pad,y,inner,104,26); x.fillStyle="#fff6e8"; x.fill();
+    x.setLineDash([10,8]); x.strokeStyle="#8a7663"; x.lineWidth=3; x.stroke(); x.setLineDash([]);
+    x.fillStyle="#2b2118"; x.font="900 38px "+F;
+    x.fillText(second.icon+" 隐藏第二天赋："+second.name,pad+32,y+66);
+    x.textAlign="right"; x.fillStyle="#8a7663"; x.fillText(resultData.secondScore+" 分",W-pad-32,y+66); x.textAlign="left";
+    y+=104+64;
+    x.fillStyle="#2b2118"; x.font="900 44px "+F; x.fillText("你的天赋分布",pad,y+44); y+=70;
+    var max=Math.max.apply(null,resultData.scores.concat([1]));
+    resultData.order.forEach(function(o){
+      var t=TALENTS[o.i];
+      x.fillStyle="#2b2118"; x.font="700 33px "+F; x.fillText(t.icon+" "+t.name,pad,y+40);
+      var bx=pad+330,bw2=W-pad-110-bx;
+      rr(x,bx,y+8,bw2,34,17); x.fillStyle="#ffedd2"; x.fill();
+      if(o.s>0){ rr(x,bx,y+8,Math.max(34,bw2*o.s/max),34,17); x.fillStyle=t.color; x.fill(); }
+      x.textAlign="right"; x.fillStyle="#8a7663"; x.font="900 33px "+F; x.fillText(o.s+"分",W-pad,y+40); x.textAlign="left";
+      y+=76;
+    });
+    y+=56;
+    x.strokeStyle="#f0ddc2"; x.lineWidth=3; x.setLineDash([10,8]);
+    x.beginPath(); x.moveTo(pad,y); x.lineTo(W-pad,y); x.stroke(); x.setLineDash([]);
+    y+=36; x.fillStyle="#ff2442"; x.font="900 46px "+F; x.fillText("2027",pad,y+46);
+    x.fillStyle="#2b2118"; x.fillText("副业天赋测试",pad+150,y+46);
+    x.textAlign="right"; x.fillStyle="#8a7663"; x.font="700 30px "+F;
+    x.fillText("24道题测出你的搞钱天赋",W-pad,y+30);
+    x.font="500 26px "+F; x.fillText("趣味自测 · 结果仅供参考",W-pad,y+72);
+    return c;
+  }
   $("btn-shot").addEventListener("click", function(){
-    document.getElementById("result-card").scrollIntoView({ behavior:"smooth", block:"start" });
-    toast("把结果卡完整滑进屏幕，长按电源键+音量键截图，就能发小红书啦 📸");
+    if(!resultData) return;
+    try{
+      var canvas=buildResultImage();
+      var url=canvas.toDataURL("image/png");
+      $("save-img").src=url;
+      $("save-overlay").classList.add("show");
+      var a=document.createElement("a");
+      a.href=url; a.download="2027副业天赋测试-"+resultData.top.name+".png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }catch(e){
+      toast("生成图片失败，试试长按电源键+音量键截图 📸");
+    }
+  });
+  $("save-close").addEventListener("click", function(){
+    $("save-overlay").classList.remove("show");
   });
 
   $("btn-copy").addEventListener("click", function(){
